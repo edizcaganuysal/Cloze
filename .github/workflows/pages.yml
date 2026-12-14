@@ -1,0 +1,49 @@
+name: Deploy marketing site to GitHub Pages
+
+on:
+  push:
+    branches: [pages]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Prepare static preview (marketing pages only, no backend)
+        working-directory: apps/web
+        run: |
+          rm -rf app/api app/app app/admin middleware.ts
+          sed -i "s#const nextConfig: NextConfig = {#const nextConfig: NextConfig = {\n  output: 'export',\n  basePath: '/Cloze',\n  trailingSlash: true,#" next.config.ts
+          sed -i "s#images: {#images: {\n    unoptimized: true,#" next.config.ts
+          sed -i 's#src="/logos/#src="/Cloze/logos/#g' components/ui/academic-credentials.tsx
+          sed -i 's#{children}</body>#{children}<div className="fixed bottom-4 left-4 z-[60] rounded-full border border-white/10 bg-black/70 px-3 py-1 text-xs text-neutral-400 backdrop-blur">Static preview. Sign-in and demo requests are offline.</div></body>#' app/layout.tsx
+      - run: pnpm --filter @live-sales-coach/web build
+      - run: touch apps/web/out/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
