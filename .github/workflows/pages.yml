@@ -31,6 +31,8 @@ jobs:
           sed -i "s#const nextConfig: NextConfig = {#const nextConfig: NextConfig = {\n  output: 'export',\n  basePath: '/Cloze',\n  trailingSlash: true,#" next.config.ts
           sed -i "s#images: {#images: {\n    unoptimized: true,#" next.config.ts
           sed -i 's#src="/logos/#src="/Cloze/logos/#g' components/ui/academic-credentials.tsx
+          curl -fsSL -o public/og.jpg https://raw.githubusercontent.com/edizcaganuysal/edizcaganuysal/main/cloze-preview.jpg
+          sed -i "s#  metadataBase,#  metadataBase,\\n  openGraph: { title: 'Cloze', images: ['https://edizcaganuysal.github.io/Cloze/og.jpg'] },\\n  twitter: { card: 'summary_large_image', images: ['https://edizcaganuysal.github.io/Cloze/og.jpg'] },#" app/layout.tsx
           sed -i 's#{children}</body>#{children}<div className="fixed bottom-4 left-4 z-[60] rounded-full border border-white/10 bg-black/70 px-3 py-1 text-xs text-neutral-400 backdrop-blur">Static preview. Sign-in and demo requests are offline.</div></body>#' app/layout.tsx
       - run: pnpm --filter @live-sales-coach/web build
       - run: touch apps/web/out/.nojekyll
